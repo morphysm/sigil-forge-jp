@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>印章鍛冶 / SIGIL FORGE</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@400;700;800&family=Noto+Serif+JP:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ember: #ff2200;
+    --gold: #00ff41;
+    --gold-bright: #39ff14;
+    --ash: #00001a;
+    --smoke: #000d1a;
+    --bone: #00ff41;
+    --iron: #001a00;
+    --red: #ff2200;
+    --red-dim: #8b0000;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000000;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    font-family: 'Noto Serif JP', serif;
+    position: relative;
+    animation: tvShake 0.08s infinite;
+  }
+
+  /* CRT scanlines */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.35) 2px,
+        rgba(0, 0, 0, 0.35) 4px
+      );
+    pointer-events: none;
+    z-index: 10;
+    animation: scanlineScroll 8s linear infinite;
+  }
+
+  /* Vaporwave phosphor glow + vignette */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 70% at 50% 50%, rgba(0,255,65,0.03) 0%, transparent 70%),
+      radial-gradient(ellipse 100% 100% at 50% 50%, transparent 55%, rgba(0,0,0,0.92) 100%);
+    pointer-events: none;
+    z-index: 9;
+  }
+
+  /* Glitch horizontal bar that sweeps */
+  .glitch-bar {
+    position: fixed;
+    left: 0; right: 0;
+    height: 3px;
+    background: rgba(0, 255, 65, 0.12);
+    pointer-events: none;
+    z-index: 11;
+    animation: glitchSweep 6s ease-in-out infinite;
+    mix-blend-mode: screen;
+  }
+
+  /* Static noise canvas */
+  .noise-canvas {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 8;
+    opacity: 0.04;
+  }
+
+  /* CRT screen curve overlay */
+  .crt-curve {
+    position: fixed; inset: 0;
+    border-radius: 50% / 8%;
+    box-shadow: inset 0 0 120px rgba(0,0,0,0.9), inset 0 0 40px rgba(0,0,0,0.6);
+    pointer-events: none;
+    z-index: 12;
+  }
+
+  @keyframes tvShake {
+    0%   { transform: translate(0, 0); }
+    20%  { transform: translate(-0.4px, 0.2px); }
+    40%  { transform: translate(0.4px, -0.2px); }
+    60%  { transform: translate(-0.2px, 0.4px); }
+    80%  { transform: translate(0.2px, -0.4px); }
+    100% { transform: translate(0, 0); }
+  }
+
+  @keyframes scanlineScroll {
+    from { background-position: 0 0; }
+    to   { background-position: 0 100vh; }
+  }
+
+  @keyframes glitchSweep {
+    0%   { top: -10px; opacity: 0; height: 2px; }
+    10%  { opacity: 1; }
+    40%  { top: 40%; height: 4px; opacity: 0.8; }
+    60%  { top: 70%; height: 2px; opacity: 0.5; }
+    85%  { top: 110%; opacity: 0; }
+    100% { top: 110%; opacity: 0; }
+  }
+
+  .scene {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  /* TOP: small roman label */
+  .label-top {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 10px;
+    font-weight: 300;
+    letter-spacing: 0.55em;
+    color: #00aa2a;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    animation: fadeUp 1.6s ease both;
+    animation-delay: 0.2s;
+  }
+
+  /* Decorative horizontal rule with sigil diamonds */
+  .rule {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    animation: fadeUp 1.4s ease both;
+    animation-delay: 0.4s;
+  }
+
+  .rule-line {
+    width: 80px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold) 60%, transparent);
+  }
+
+  .rule-diamond {
+    width: 6px; height: 6px;
+    background: var(--gold-bright);
+    transform: rotate(45deg);
+    box-shadow: 0 0 6px var(--gold-bright);
+    animation: pulse 2.8s ease-in-out infinite;
+  }
+
+  /* MAIN KANJI */
+  .main-text {
+    position: relative;
+    line-height: 0.9;
+    text-align: center;
+    margin: 0 0 4px 0;
+  }
+
+  .kanji-line {
+    display: block;
+    font-family: 'Shippori Mincho B1', serif;
+    font-weight: 800;
+    font-size: clamp(80px, 18vw, 170px);
+    color: transparent;
+    background: linear-gradient(
+      160deg,
+      #39ff14 0%,
+      #00ff41 20%,
+      #00cc33 42%,
+      #39ff14 55%,
+      #00aa22 72%,
+      #00dd44 88%,
+      #39ff14 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    text-shadow: none;
+    filter: drop-shadow(0 0 30px rgba(0, 255, 65, 0.6)) drop-shadow(0 4px 8px rgba(0,0,0,0.8));
+    letter-spacing: -0.01em;
+    animation: brandIn 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .kanji-line:nth-child(1) { animation-delay: 0.5s; }
+  .kanji-line:nth-child(2) { 
+    animation-delay: 0.75s;
+    font-size: clamp(72px, 15vw, 145px);
+  }
+
+  /* Forge glow behind kanji */
+  .glow-core {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 280px; height: 160px;
+    background: radial-gradient(ellipse, rgba(0,255,65,0.12) 0%, transparent 70%);
+    filter: blur(30px);
+    z-index: -1;
+    animation: embers 4s ease-in-out infinite;
+  }
+
+  .rule-bottom {
+    margin-top: 8px;
+    margin-bottom: 20px;
+    animation: fadeUp 1.4s ease both;
+    animation-delay: 1.1s;
+  }
+
+  /* ROMAN subtitle */
+  .subtitle {
+    font-family: 'Shippori Mincho B1', serif;
+    font-size: clamp(11px, 2vw, 15px);
+    font-weight: 400;
+    letter-spacing: 0.45em;
+    color: #00ff41;
+    opacity: 0.6;
+    text-transform: uppercase;
+    animation: fadeUp 1.4s ease both;
+    animation-delay: 1.3s;
+    margin-bottom: 28px;
+  }
+
+  /* Sigil circle emblem */
+  .emblem {
+    width: 90px; height: 90px;
+    position: relative;
+    animation: fadeUp 1.4s ease both, spin 28s linear infinite;
+    animation-delay: 1.5s, 2s;
+  }
+
+  .emblem svg {
+    width: 100%; height: 100%;
+  }
+
+  /* Ember sparks */
+  .sparks {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .spark {
+    position: absolute;
+    width: 2px; height: 2px;
+    border-radius: 50%;
+    background: var(--gold-bright);
+    animation: sparkFloat var(--dur) ease-in infinite;
+    animation-delay: var(--delay);
+    left: var(--x);
+    bottom: -10px;
+    opacity: 0;
+  }
+
+  /* Bottom romaji */
+  .romaji {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    letter-spacing: 0.6em;
+    color: #004a15;
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 300;
+    text-transform: uppercase;
+    z-index: 3;
+    animation: fadeUp 2s ease both;
+    animation-delay: 2s;
+  }
+
+  /* vertical decorative Japanese text on sides */
+  .side-text {
+    position: fixed;
+    writing-mode: vertical-rl;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: #004a15;
+    font-weight: 300;
+    z-index: 3;
+    animation: fadeUp 2s ease both;
+    animation-delay: 1.8s;
+  }
+  .side-text.left {
+    left: 28px; top: 50%; transform: translateY(-50%);
+  }
+  .side-text.right {
+    right: 28px; top: 50%; transform: translateY(-50%);
+    text-orientation: mixed;
+  }
+
+  /* Horizontal decorative lines full width */
+  .edge-line {
+    position: fixed;
+    left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent 5%, #004a15 30%, #00aa2a 50%, #004a15 70%, transparent 95%);
+    opacity: 0.4;
+    z-index: 3;
+    animation: fadeUp 2s ease both;
+    animation-delay: 1.6s;
+  }
+  .edge-line.top { top: 28px; }
+  .edge-line.bottom { bottom: 28px; }
+
+  /* Corner marks */
+  .corner {
+    position: fixed;
+    width: 18px; height: 18px;
+    border-color: #004a15;
+    border-style: solid;
+    opacity: 0.5;
+    z-index: 3;
+    animation: fadeUp 2s ease both;
+    animation-delay: 1.7s;
+  }
+  .corner.tl { top: 20px; left: 20px; border-width: 1px 0 0 1px; }
+  .corner.tr { top: 20px; right: 20px; border-width: 1px 1px 0 0; }
+  .corner.bl { bottom: 20px; left: 20px; border-width: 0 0 1px 1px; }
+  .corner.br { bottom: 20px; right: 20px; border-width: 0 1px 1px 0; }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes brandIn {
+    from { opacity: 0; filter: drop-shadow(0 0 80px rgba(0,255,65,0.9)) drop-shadow(0 4px 8px rgba(0,0,0,0.8)) brightness(3); transform: scaleX(0.92); }
+    to   { opacity: 1; filter: drop-shadow(0 0 30px rgba(0, 255, 65, 0.6)) drop-shadow(0 4px 8px rgba(0,0,0,0.8)); transform: scaleX(1); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.7; box-shadow: 0 0 4px var(--gold); }
+    50% { opacity: 1; box-shadow: 0 0 10px var(--gold-bright), 0 0 20px #00ff41; }
+  }
+
+  @keyframes embers {
+    0%, 100% { opacity: 0.6; transform: translate(-50%, -50%) scale(1); }
+    50% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(-360deg); }
+  }
+
+  @keyframes sparkFloat {
+    0% { opacity: 0; transform: translateY(0) translateX(0); }
+    20% { opacity: 0.8; }
+    100% { opacity: 0; transform: translateY(calc(-1 * var(--height))) translateX(var(--drift)); }
+  }
+  /* ── TV INTERFERENCE ── */
+  .tear-bar {
+    position: fixed;
+    left: 0; right: 0;
+    height: 0;
+    background: rgba(0,255,65,0.07);
+    pointer-events: none;
+    z-index: 14;
+    mix-blend-mode: screen;
+  }
+
+  .rgb-split {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 13;
+    opacity: 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- CRT overlays -->
+<canvas class="noise-canvas" id="noiseCanvas"></canvas>
+<div class="glitch-bar"></div>
+<div class="crt-curve"></div>
+<div class="tear-bar" id="tearBar"></div>
+<canvas class="rgb-split" id="rgbCanvas"></canvas>
+
+<!-- Sparks -->
+<div class="sparks" id="sparks"></div>
+
+<!-- Corner marks -->
+<div class="corner tl"></div>
+<div class="corner tr"></div>
+<div class="corner bl"></div>
+<div class="corner br"></div>
+<div class="edge-line top"></div>
+<div class="edge-line bottom"></div>
+
+<!-- Side vertical text -->
+<div class="side-text left">古代の技・封印と力・火の意志</div>
+<div class="side-text right">印章鍛冶・霊符の炉・鋼と霊</div>
+
+<div class="scene">
+
+  <div class="label-top">SIGIL · FORGE · 印章鍛冶</div>
+
+  <div class="rule">
+    <div class="rule-line" style="background: linear-gradient(90deg, transparent, #004a15 80%);"></div>
+    <div class="rule-diamond"></div>
+    <div class="rule-line" style="background: linear-gradient(90deg, #004a15 20%, transparent);"></div>
+  </div>
+
+  <div class="main-text">
+    <div class="glow-core"></div>
+    <span class="kanji-line">印章</span>
+    <span class="kanji-line">鍛冶</span>
+  </div>
+
+  <div class="rule rule-bottom">
+    <div class="rule-line" style="background: linear-gradient(90deg, transparent, #004a15 80%);"></div>
+    <div class="rule-diamond"></div>
+    <div class="rule-diamond" style="width:4px;height:4px;margin-left:-4px;"></div>
+    <div class="rule-diamond"></div>
+    <div class="rule-line" style="background: linear-gradient(90deg, #004a15 20%, transparent);"></div>
+  </div>
+
+  <div class="subtitle">Sigil &nbsp;·&nbsp; Forge</div>
+
+  <!-- Sigil emblem -->
+  <a href="https://morphysm.github.io/sigil-forge/" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer;" title="Sigil Forge">
+  <div class="emblem" style="cursor:pointer;">
+    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="rg" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ff4422" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#8b0000" stop-opacity="0.3"/>
+        </radialGradient>
+      </defs>
+      <!-- Outer ring -->
+      <circle cx="50" cy="50" r="44" fill="none" stroke="url(#rg)" stroke-width="0.8" opacity="0.9"/>
+      <!-- Inner ring -->
+      <circle cx="50" cy="50" r="36" fill="none" stroke="#cc1100" stroke-width="0.5" opacity="0.7"/>
+      <!-- 8-pointed star / octagram -->
+      <polygon points="50,10 53,43 86,36 60,53 78,82 50,63 22,82 40,53 14,36 47,43" 
+               fill="none" stroke="#ff3300" stroke-width="0.8" opacity="0.8"/>
+      <!-- Center diamond -->
+      <polygon points="50,38 58,50 50,62 42,50" fill="#ff2200" opacity="0.9"/>
+      <!-- Tick marks -->
+      <line x1="50" y1="6" x2="50" y2="12" stroke="#cc1100" stroke-width="1" opacity="0.8"/>
+      <line x1="50" y1="88" x2="50" y2="94" stroke="#cc1100" stroke-width="1" opacity="0.8"/>
+      <line x1="6" y1="50" x2="12" y2="50" stroke="#cc1100" stroke-width="1" opacity="0.8"/>
+      <line x1="88" y1="50" x2="94" y2="50" stroke="#cc1100" stroke-width="1" opacity="0.8"/>
+    </svg>
+  </div>
+  </a>
+
+</div>
+
+<div class="romaji">印章鍛冶 · inshou · kaji · sigil forge</div>
+
+<script>
+  // Noise canvas
+  const canvas = document.getElementById('noiseCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  function drawNoise() {
+    const imageData = ctx.createImageData(canvas.width, canvas.height);
+    const data = imageData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const v = Math.random() * 255;
+      data[i] = data[i+1] = data[i+2] = v;
+      data[i+3] = 18;
+    }
+    ctx.putImageData(imageData, 0, 0);
+    requestAnimationFrame(drawNoise);
+  }
+  drawNoise();
+
+  // Random hard glitch bursts
+  const scene = document.querySelector('.scene');
+  setInterval(() => {
+    if (Math.random() > 0.7) {
+      const dx = (Math.random() - 0.5) * 6;
+      const dy = (Math.random() - 0.5) * 2;
+      scene.style.transform = `translate(${dx}px, ${dy}px)`;
+      scene.style.filter = `hue-rotate(${Math.random()*30}deg)`;
+      setTimeout(() => {
+        scene.style.transform = '';
+        scene.style.filter = '';
+      }, 60 + Math.random() * 80);
+    }
+  }, 1800);
+
+  // ── TV INTERFERENCE ──
+  const tearBar   = document.getElementById('tearBar');
+  const rgbCanvas = document.getElementById('rgbCanvas');
+  const rctx      = rgbCanvas.getContext('2d');
+  rgbCanvas.width  = window.innerWidth;
+  rgbCanvas.height = window.innerHeight;
+
+  function doInterference() {
+    const type = Math.random();
+
+    if (type < 0.4) {
+      // Horizontal tear — band slides across
+      const y = Math.random() * window.innerHeight;
+      const h = 2 + Math.random() * 18;
+      tearBar.style.top    = y + 'px';
+      tearBar.style.height = h + 'px';
+      tearBar.style.opacity = (0.3 + Math.random() * 0.5).toString();
+      tearBar.style.transform = `translateX(${(Math.random()-0.5)*30}px)`;
+      setTimeout(() => {
+        tearBar.style.height  = '0';
+        tearBar.style.opacity = '0';
+      }, 40 + Math.random() * 80);
+
+    } else if (type < 0.7) {
+      // Signal dropout — whole scene dims + shifts
+      scene.style.opacity   = (0.2 + Math.random() * 0.5).toString();
+      scene.style.transform = `translateX(${(Math.random()-0.5)*12}px) scaleY(${0.97 + Math.random()*0.06})`;
+      setTimeout(() => {
+        scene.style.opacity   = '';
+        scene.style.transform = '';
+      }, 30 + Math.random() * 60);
+
+    } else {
+      // RGB channel split on canvas overlay
+      rgbCanvas.style.opacity = '1';
+      rctx.clearRect(0, 0, rgbCanvas.width, rgbCanvas.height);
+      const shift = 4 + Math.random() * 10;
+      const bandY = Math.random() * window.innerHeight;
+      const bandH = 20 + Math.random() * 80;
+      // Red channel shifted left
+      rctx.fillStyle = `rgba(255,0,0,0.07)`;
+      rctx.fillRect(-shift, bandY, rgbCanvas.width + shift, bandH);
+      // Blue channel shifted right
+      rctx.fillStyle = `rgba(0,100,255,0.07)`;
+      rctx.fillRect(shift, bandY + 2, rgbCanvas.width, bandH);
+      setTimeout(() => {
+        rgbCanvas.style.opacity = '0';
+        rctx.clearRect(0, 0, rgbCanvas.width, rgbCanvas.height);
+      }, 50 + Math.random() * 100);
+    }
+
+    // Schedule next interference — random gap 0.8s–5s
+    setTimeout(doInterference, 800 + Math.random() * 4200);
+  }
+
+  // First hit after a short delay
+  setTimeout(doInterference, 1200);
+
+  // Generate sparks
+  const sparksEl = document.getElementById('sparks');
+  for (let i = 0; i < 28; i++) {
+    const s = document.createElement('div');
+    s.className = 'spark';
+    const x = 20 + Math.random() * 60;
+    const height = 120 + Math.random() * 400;
+    const drift = (Math.random() - 0.5) * 80;
+    const dur = 3 + Math.random() * 5;
+    const delay = Math.random() * 8;
+    s.style.cssText = `
+      --x: ${x}%;
+      --height: ${height}px;
+      --drift: ${drift}px;
+      --dur: ${dur}s;
+      --delay: ${delay}s;
+      background: ${Math.random() > 0.5 ? '#39ff14' : '#ff2200'};
+      width: ${1 + Math.random() * 2}px;
+      height: ${1 + Math.random() * 2}px;
+    `;
+    sparksEl.appendChild(s);
+  }
+</script>
+</body>
+</html>
